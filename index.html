@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Email Breach Analyzer | PrimeTechs Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05060a;--surface:rgba(255,255,255,.045);--surface-2:rgba(255,255,255,.08);
+  --stroke:rgba(255,255,255,.09);--stroke-strong:rgba(255,255,255,.2);
+  --text:#e9ecf5;--muted:#8b93a7;--cyan:#22d3ee;--violet:#a855f7;--pink:#f472b6;
+  --green:#34d399;--amber:#f59e0b;--red:#ef4444;
+  --grad:linear-gradient(120deg,#22d3ee 0%,#a855f7 55%,#f472b6 100%);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.6;
+  background-image:
+    radial-gradient(60vw 60vw at 10% -10%, rgba(34,211,238,.12), transparent 60%),
+    radial-gradient(60vw 60vw at 95% 5%, rgba(168,85,247,.14), transparent 60%),
+    radial-gradient(60vw 60vw at 50% 110%, rgba(239,68,68,.08), transparent 60%);
+  background-attachment:fixed}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0;letter-spacing:-.02em}
+.header{position:sticky;top:0;z-index:50;background:rgba(5,6,10,.78);backdrop-filter:blur(16px);border-bottom:1px solid var(--stroke)}
+.header-inner{max-width:960px;margin:0 auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-family:"Space Grotesk";font-weight:700;font-size:1.05rem}
+.logo span{color:var(--cyan)}
+.back-btn{font-size:.85rem;font-weight:600;padding:.55rem 1rem;border-radius:999px;background:var(--surface);border:1px solid var(--stroke)}
+.back-btn:hover{border-color:var(--stroke-strong);background:var(--surface-2)}
+.wrap{max-width:900px;margin:0 auto;padding:36px 16px 80px}
+.hero-card{background:var(--surface);border:1px solid var(--stroke);border-radius:24px;padding:28px 22px;backdrop-filter:blur(14px);text-align:center;position:relative;overflow:hidden;box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+.hero-card::before{content:"";position:absolute;inset:0;background:radial-gradient(500px 180px at 50% 0%, rgba(34,211,238,.14), transparent 70%);pointer-events:none}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);padding:5px 12px;border-radius:999px;margin-bottom:14px}
+.hero-card h1{font-size:clamp(1.7rem,5vw,2.4rem);margin-bottom:10px}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:.95rem;max-width:52ch;margin:0 auto 22px}
+.search-box{display:flex;gap:10px;max-width:560px;margin:0 auto;background:rgba(0,0,0,.35);padding:8px;border-radius:16px;border:1px solid var(--stroke)}
+.search-box:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+#emailInput{flex:1;background:transparent;border:none;outline:none;color:#fff;padding:12px 14px;font-size:1rem;min-width:0}
+#emailInput::placeholder{color:#64748b}
+#scanBtn{background:var(--grad);color:#07070c;border:none;border-radius:11px;padding:0 22px;font-weight:700;font-size:.95rem;white-space:nowrap;transition:transform .2s,opacity .2s}
+#scanBtn:hover{transform:translateY(-1px)}
+#scanBtn:disabled{opacity:.5;cursor:not-allowed}
+.privacy-note{margin-top:14px;font-size:.78rem;color:var(--muted);display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.loader{display:none;margin:30px auto;text-align:center}
+.loader.active{display:block}
+.radar{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;border:2px solid rgba(34,211,238,.2);position:relative}
+.radar::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--cyan);animation:spin 1s linear infinite}
+.radar::after{content:"";position:absolute;inset:12px;border-radius:50%;border:2px solid transparent;border-bottom-color:var(--violet);animation:spin 1.4s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader p{color:var(--cyan);font-weight:600;font-size:.92rem}
+.error-box{display:none;margin-top:20px;padding:16px;border-radius:14px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#fca5a5;text-align:center;font-size:.92rem}
+.error-box.show{display:block}
+#results{display:none;margin-top:28px}
+#results.show{display:block}
+.safe-banner{background:rgba(52,211,153,.09);border:1px solid rgba(52,211,153,.35);border-radius:20px;padding:26px 20px;text-align:center}
+.safe-banner .icon{font-size:2.6rem;margin-bottom:8px}
+.safe-banner h2{color:var(--green);font-size:1.4rem;margin-bottom:6px}
+.safe-banner p{color:#a7f3d0;font-size:.92rem;margin:0 auto;max-width:50ch}
+.risk-dashboard{display:grid;grid-template-columns:auto 1fr;gap:18px;background:linear-gradient(135deg, rgba(239,68,68,.14), rgba(168,85,247,.1));border:1px solid rgba(239,68,68,.35);border-radius:20px;padding:22px;margin-bottom:18px;align-items:center}
+@media(max-width:600px){.risk-dashboard{grid-template-columns:1fr;text-align:center}}
+.score-ring{width:104px;height:104px;border-radius:50%;margin:0 auto;display:grid;place-items:center;position:relative;background:conic-gradient(var(--red) calc(var(--score)*1%), rgba(255,255,255,.08) 0)}
+.score-ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#0b0d14}
+.score-inner{position:relative;z-index:1;text-align:center}
+.score-inner b{font-family:"Space Grotesk";font-size:1.7rem;display:block;line-height:1}
+.score-inner span{font-size:.65rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.risk-info h2{font-size:1.35rem;margin-bottom:6px}
+.risk-info p{color:var(--muted);font-size:.9rem;margin:0}
+.risk-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(max-width:600px){.risk-pills{justify-content:center}}
+.risk-pill{font-size:.76rem;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--stroke)}
+.risk-pill.danger{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.4);color:#fca5a5}
+.risk-pill.warn{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#fcd34d}
+.section-title{font-size:1.1rem;margin:26px 0 12px;display:flex;align-items:center;gap:8px}
+.action-card{background:var(--surface);border:1px solid var(--stroke);border-radius:18px;padding:18px}
+.action-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.action-list li{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;color:#cbd5e1}
+.action-list li::before{content:"→";color:var(--cyan);font-weight:700;flex-shrink:0}
+.exposure-summary{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.exp-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:600;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:#fecaca}
+.exp-chip b{background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:.72rem}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.filter-btn{padding:7px 14px;border-radius:999px;font-size:.8rem;font-weight:600;background:var(--surface);border:1px solid var(--stroke);color:var(--muted)}
+.filter-btn.active{background:rgba(34,211,238,.15);border-color:var(--cyan);color:var(--cyan)}
+.breach-grid{display:grid;gap:14px}
+.breach-card{background:var(--surface);border:1px solid var(--stroke);border-radius:18px;padding:18px;transition:transform .2s,border-color .2s}
+.breach-card:hover{border-color:var(--stroke-strong);transform:translateY(-2px)}
+.breach-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.breach-name-wrap{display:flex;align-items:center;gap:12px}
+.breach-avatar{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg, rgba(239,68,68,.25), rgba(168,85,247,.25));border:1px solid rgba(255,255,255,.12);font-family:"Space Grotesk";font-weight:700;font-size:1.15rem;color:#fff;overflow:hidden;flex-shrink:0}
+.breach-avatar img{width:100%;height:100%;object-fit:cover}
+.breach-name{font-weight:700;font-size:1.05rem;line-height:1.25}
+.breach-domain{font-size:.8rem;color:var(--cyan)}
+.breach-meta{text-align:right;font-size:.75rem;color:var(--muted)}
+.breach-meta .date{display:block;color:#cbd5e1;font-weight:600}
+.breach-desc{font-size:.88rem;color:var(--muted);margin:0 0 12px}
+.breach-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:.72rem;font-weight:600;padding:4px 9px;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid var(--stroke);color:#cbd5e1;text-transform:capitalize}
+.tag.pwd{background:rgba(239,68,68,.18);border-color:rgba(239,68,68,.4);color:#fca5a5}
+.verified-badge,.unverified-badge{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:999px;display:inline-block;margin-left:6px;vertical-align:middle}
+.verified-badge{background:rgba(52,211,153,.15);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+.unverified-badge{background:rgba(148,163,184,.12);color:#94a3b8;border:1px solid rgba(148,163,184,.25)}
+.pwd-risk-badge{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:999px;display:inline-block;margin-top:5px}
+.pwd-risk-plain{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.4)}
+.pwd-risk-easy{background:rgba(245,158,11,.16);color:#fcd34d;border:1px solid rgba(245,158,11,.4)}
+.pwd-risk-hard{background:rgba(52,211,153,.15);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+.pwd-risk-unknown{background:rgba(148,163,184,.1);color:#94a3b8;border:1px solid rgba(148,163,184,.2)}
+.paste-list{display:grid;gap:10px}
+.paste-item{padding:12px 14px;background:var(--surface);border:1px solid var(--stroke);border-radius:14px;font-size:.86rem}
+.paste-item b{color:var(--cyan)}
+.report-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.report-actions button{padding:10px 16px;border-radius:12px;font-size:.82rem;font-weight:600;background:var(--surface);border:1px solid var(--stroke);color:var(--text);transition:all .2s}
+.report-actions button:hover{border-color:var(--cyan);color:var(--cyan)}
+.footer{text-align:center;padding:30px 16px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--stroke);margin-top:50px}
+.footer a{color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="https://www.primetechs.com.ng" class="logo">PrimeTechs <span>Tools</span></a>
+    <a href="https://www.primetechs.com.ng" class="back-btn">← Back to Blog</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero-card">
+    <span class="badge">🛡️ Threat Intelligence</span>
+    <h1>Email <span class="grad-text">Breach Analyzer</span></h1>
+    <p class="sub">Scan known data breaches and get a detailed threat report—including which companies leaked your data, when it happened, and what you should do next.</p>
+
+    <div class="search-box">
+      <input type="email" id="emailInput" placeholder="Enter your email address..." autocomplete="email" onkeypress="if(event.key==='Enter') scanEmail()" />
+      <button id="scanBtn" onclick="scanEmail()">Scan Now</button>
+    </div>
+
+    <div class="privacy-note">
+      <span>🔒 No email storage</span> · <span>⚡ Powered by XposedOrNot</span> · <span>🛡️ PrimeTechs Security</span>
+    </div>
+  </section>
+
+  <div class="loader" id="loader">
+    <div class="radar"></div>
+    <p id="loaderText">Scanning global breach databases...</p>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <section id="results"></section>
+</main>
+
+<footer class="footer">
+  <p>© 2026 <strong>PrimeTechs Blog</strong> · <a href="https://www.primetechs.com.ng">primetechs.com.ng</a></p>
+  <p style="margin-top:6px">Unofficial security utility for educational &amp; personal protection purposes.</p>
+</footer>
+
+<script>
+const WORKER_URL = 'https://primetechs-breach-proxy.samueldamy1.workers.dev';
+
+const emailInput = document.getElementById('emailInput');
+const scanBtn = document.getElementById('scanBtn');
+const loader = document.getElementById('loader');
+const errorBox = document.getElementById('errorBox');
+const resultsEl = document.getElementById('results');
+
+let currentBreaches = [];
+let currentPastes = [];
+let currentEmail = '';
+let currentRisk = null;
+let activeFilter = 'all';
+
+function escapeHTML(str){
+  return String(str || '').replace(/[&<>"']/g, s => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[s]));
+}
+
+function parseLeakList(dataLeaked){
+  if(Array.isArray(dataLeaked)) return dataLeaked.map(x => String(x).trim()).filter(Boolean);
+  if(typeof dataLeaked === 'string') return dataLeaked.split(',').map(x => x.trim()).filter(Boolean);
+  return [];
+}
+
+function pwdRiskClass(risk){
+  const r = String(risk || '').toLowerCase();
+  if(r.includes('plain')) return 'pwd-risk-plain';
+  if(r.includes('easy')) return 'pwd-risk-easy';
+  if(r.includes('hard') || r.includes('strong')) return 'pwd-risk-hard';
+  return 'pwd-risk-unknown';
+}
+
+function computeRisk(breaches){
+  let score = 0;
+  const total = breaches.length;
+  score += Math.min(total * 12, 45);
+
+  let pwdCount = 0, phoneCount = 0, financeCount = 0, recentCount = 0;
+  const dataFreq = {};
+
+  breaches.forEach(b => {
+    const items = parseLeakList(b.dataLeaked).map(i => i.toLowerCase());
+    items.forEach(item => {
+      dataFreq[item] = (dataFreq[item] || 0) + 1;
+      if(item.includes('password')) pwdCount++;
+      if(item.includes('phone')) phoneCount++;
+      if(item.includes('credit') || item.includes('bank') || item.includes('financial') || item.includes('card')) financeCount++;
+    });
+    const yearMatch = String(b.date).match(/20\d{2}/);
+    if(yearMatch && Number(yearMatch[0]) >= 2023) recentCount++;
+  });
+
+  if(pwdCount > 0) score += 25;
+  if(phoneCount > 0) score += 10;
+  if(financeCount > 0) score += 20;
+  if(recentCount > 0) score += 10;
+
+  score = Math.max(5, Math.min(100, score));
+
+  let level = 'LOW';
+  let color = 'var(--amber)';
+  if(score >= 75){ level = 'CRITICAL'; color = 'var(--red)'; }
+  else if(score >= 45){ level = 'HIGH'; color = '#f97316'; }
+  else if(score >= 25){ level = 'MODERATE'; color = 'var(--amber)'; }
+  else { level = 'LOW'; color = 'var(--green)'; }
+
+  return { score, level, color, pwdCount, phoneCount, financeCount, recentCount, dataFreq };
+}
+
+function buildActionPlan(risk){
+  const actions = [];
+  if(risk.pwdCount > 0){
+    actions.push('Immediately change your password on every breached website—and anywhere else you reused the same password.');
+    actions.push('Enable Two-Factor Authentication (2FA) on your email and important accounts.');
+  }
+  if(risk.phoneCount > 0){
+    actions.push('Be cautious of smishing/SMS scams and SIM-swap attempts targeting your phone number.');
+  }
+  if(risk.financeCount > 0){
+    actions.push('Monitor your bank/card statements and consider freezing or replacing exposed cards.');
+  }
+  actions.push('Use a password manager to generate unique passwords for every site.');
+  actions.push('Enable breach alerts or check your email again periodically.');
+  return actions;
+}
+
+function renderResults(email, breaches, pastes){
+  currentEmail = email;
+  currentBreaches = breaches || [];
+  currentPastes = pastes || [];
+  activeFilter = 'all';
+
+  if(!currentBreaches.length){
+    resultsEl.innerHTML = `
+      <div class="safe-banner">
+        <div class="icon">🛡️</div>
+        <h2>Great News — No Breaches Found</h2>
+        <p>We could not find <strong>${escapeHTML(email)}</strong> in the known public breach databases. Keep using strong, unique passwords and enable 2FA on your important accounts.</p>
+      </div>
+    `;
+    resultsEl.classList.add('show');
+    return;
+  }
+
+  const risk = computeRisk(currentBreaches);
+  currentRisk = risk;
+  const actions = buildActionPlan(risk);
+
+  const sortedFreq = Object.entries(risk.dataFreq).sort((a,b) => b[1] - a[1]);
+  const exposureChips = sortedFreq.map(([item, count]) =>
+    `<span class="exp-chip">${escapeHTML(item)} <b>${count}</b></span>`
+  ).join('');
+
+  resultsEl.innerHTML = `
+    <div class="risk-dashboard">
+      <div class="score-ring" style="--score:${risk.score}">
+        <div class="score-inner">
+          <b style="color:${risk.color}">${risk.score}</b>
+          <span>Risk Score</span>
+        </div>
+      </div>
+      <div class="risk-info">
+        <h2><span style="color:${risk.color}">${risk.level} RISK</span> — ${currentBreaches.length} Breach${currentBreaches.length > 1 ? 'es' : ''} Found</h2>
+        <p>We found <strong>${escapeHTML(email)}</strong> in ${currentBreaches.length} known data breach${currentBreaches.length > 1 ? 'es' : ''}. Review the details and take action below.</p>
+        <div class="risk-pills">
+          ${risk.pwdCount ? `<span class="risk-pill danger">🔑 Passwords exposed: ${risk.pwdCount}</span>` : ''}
+          ${risk.financeCount ? `<span class="risk-pill danger">💳 Financial data exposed</span>` : ''}
+          ${risk.phoneCount ? `<span class="risk-pill warn">📱 Phone exposed</span>` : ''}
+          <span class="risk-pill">${currentBreaches.length} Total Breaches</span>
+          ${currentPastes.length ? `<span class="risk-pill warn">💧 ${currentPastes.length} Paste leak${currentPastes.length > 1 ? 's' : ''}</span>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-title">📋 Your Action Plan</h3>
+    <div class="action-card">
+      <ul class="action-list">
+        ${actions.map(a => `<li>${escapeHTML(a)}</li>`).join('')}
+      </ul>
+    </div>
+
+    <h3 class="section-title">📊 What Data Types Were Leaked</h3>
+    <div class="action-card">
+      <div class="exposure-summary">${exposureChips || '<span class="tag">No specific data categories listed</span>'}</div>
+    </div>
+
+    <h3 class="section-title">🔍 Breach Details</h3>
+    <div class="filters" id="filterBar">
+      <button class="filter-btn active" data-filter="all">All (${currentBreaches.length})</button>
+      <button class="filter-btn" data-filter="password">Passwords (${risk.pwdCount})</button>
+      <button class="filter-btn" data-filter="recent">Recent (2023+)</button>
+    </div>
+    <div class="breach-grid" id="breachGrid"></div>
+
+    ${currentPastes.length ? `
+      <h3 class="section-title">💧 Paste Leak Exposures</h3>
+      <div class="paste-list">
+        ${currentPastes.map(p => `
+          <div class="paste-item">
+            <b>${escapeHTML(p.domain)}</b>
+            ${p.date ? ' · ' + escapeHTML(p.date) : ''}
+            ${p.records ? ' · ' + Number(p.records).toLocaleString() + ' records' : ''}
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    <div class="report-actions">
+      <button id="copyReportBtn">📋 Copy Threat Report</button>
+      <button id="downloadJsonBtn">⬇️ Download JSON</button>
+      <button id="downloadTxtBtn">⬇️ Download TXT</button>
+    </div>
+  `;
+
+  renderBreachCards();
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      renderBreachCards();
+    });
+  });
+
+  document.getElementById('copyReportBtn').addEventListener('click', copyReport);
+  document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+    download('primetechs-breach-report.json', JSON.stringify(buildReportObject(), null, 2), 'application/json');
+  });
+  document.getElementById('downloadTxtBtn').addEventListener('click', () => {
+    download('primetechs-breach-report.txt', buildReportText(), 'text/plain');
+  });
+
+  resultsEl.classList.add('show');
+}
+
+function renderBreachCards(){
+  const grid = document.getElementById('breachGrid');
+  if(!grid) return;
+
+  let list = [...currentBreaches];
+
+  if(activeFilter === 'password'){
+    list = list.filter(b => parseLeakList(b.dataLeaked).some(x => x.toLowerCase().includes('password')));
+  } else if(activeFilter === 'recent'){
+    list = list.filter(b => {
+      const m = String(b.date).match(/20\d{2}/);
+      return m && Number(m[0]) >= 2023;
+    });
+  }
+
+  if(list.length === 0){
+    grid.innerHTML = `<div class="action-card" style="text-align:center;color:var(--muted)">No breaches match this filter.</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(b => {
+    const items = parseLeakList(b.dataLeaked);
+    const tags = items.map(item => {
+      const isPwd = item.toLowerCase().includes('password');
+      return `<span class="tag ${isPwd ? 'pwd' : ''}">${escapeHTML(item)}</span>`;
+    }).join('');
+
+    const initial = escapeHTML((b.name || '?').trim().charAt(0).toUpperCase());
+    const avatar = b.logo
+      ? `<img src="${escapeHTML(b.logo)}" alt="" onerror="this.remove();this.parentElement.textContent='${initial}'">`
+      : initial;
+
+    const verifiedBadge = b.verified
+      ? '<span class="verified-badge">✓ Verified</span>'
+      : '<span class="unverified-badge">Unverified</span>';
+
+    const pwdRiskBadge = b.passwordRisk
+      ? `<span class="pwd-risk-badge ${pwdRiskClass(b.passwordRisk)}">🔑 ${escapeHTML(b.passwordRisk)}</span>`
+      : '';
+
+    return `
+      <article class="breach-card">
+        <div class="breach-top">
+          <div class="breach-name-wrap">
+            <div class="breach-avatar">${avatar}</div>
+            <div>
+              <div class="breach-name">${escapeHTML(b.name)} ${verifiedBadge}</div>
+              ${b.domain ? `<div class="breach-domain">${escapeHTML(b.domain)}</div>` : ''}
+              ${pwdRiskBadge}
+            </div>
+          </div>
+          <div class="breach-meta">
+            <span class="date">${escapeHTML(b.date)}</span>
+            ${b.records ? `<span>${Number(b.records).toLocaleString()} records</span>` : ''}
+          </div>
+        </div>
+        <p class="breach-desc">${escapeHTML(b.description)}</p>
+        <div class="breach-tags">${tags || '<span class="tag">Data details unavailable</span>'}</div>
+      </article>
+    `;
+  }).join('');
+}
+
+function buildReportObject(){
+  return {
+    generatedAt: new Date().toISOString(),
+    tool: "PrimeTechs Email Breach Analyzer",
+    privacy: "Email is never stored by PrimeTechs. Report generated client-side.",
+    email: currentEmail,
+    risk: currentRisk,
+    breaches: currentBreaches,
+    pastes: currentPastes
+  };
+}
+
+function buildReportText(){
+  const r = buildReportObject();
+  const lines = [];
+  lines.push("PrimeTechs — Email Breach Analyzer Threat Report");
+  lines.push("Generated: " + r.generatedAt);
+  lines.push("Email: " + r.email);
+  lines.push("Privacy: Email not stored by PrimeTechs.");
+  lines.push("");
+  lines.push("RISK SCORE: " + (r.risk?.score ?? "N/A") + "/100 (" + (r.risk?.level ?? "N/A") + ")");
+  lines.push("BREACHES: " + r.breaches.length);
+  lines.push("PASTE LEAKS: " + r.pastes.length);
+  lines.push("");
+  lines.push("BREACH DETAILS:");
+  r.breaches.forEach((b, i) => {
+    lines.push((i + 1) + ". " + b.name + (b.domain ? " (" + b.domain + ")" : ""));
+    lines.push("   Date: " + (b.date || "unknown"));
+    lines.push("   Records: " + (b.records || 0));
+    lines.push("   Verified: " + (b.verified ? "Yes" : "No"));
+    lines.push("   Password Risk: " + (b.passwordRisk || "unknown"));
+    lines.push("   Leaked: " + parseLeakList(b.dataLeaked).join(", "));
+    lines.push("   Description: " + (b.description || ""));
+    lines.push("");
+  });
+  if(r.pastes.length){
+    lines.push("PASTE LEAKS:");
+    r.pastes.forEach((p, i) => {
+      lines.push((i + 1) + ". " + p.domain + (p.date ? " · " + p.date : "") + (p.records ? " · " + p.records + " records" : ""));
+    });
+  }
+  return lines.join("\n");
+}
+
+async function copyReport(){
+  try {
+    await navigator.clipboard.writeText(buildReportText());
+    const btn = document.getElementById('copyReportBtn');
+    const old = btn.textContent;
+    btn.textContent = '✓ Copied';
+    setTimeout(() => btn.textContent = old, 1800);
+  } catch {
+    alert('Copy failed — your browser may block clipboard access.');
+  }
+}
+
+function download(filename, content, type){
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function scanEmail(){
+  const email = emailInput.value.trim();
+  errorBox.classList.remove('show');
+  resultsEl.classList.remove('show');
+
+  if(!email){
+    errorBox.textContent = 'Please enter an email address first.';
+    errorBox.classList.add('show');
+    return;
+  }
+
+  scanBtn.disabled = true;
+  scanBtn.textContent = 'Scanning...';
+  loader.classList.add('active');
+
+  try {
+    const res = await fetch(`${WORKER_URL}?email=${encodeURIComponent(email)}`);
+    const data = await res.json();
+    if(!res.ok || data.error){
+      throw new Error(data.error || 'Scan failed');
+    }
+    renderResults(email, data.breaches || [], data.pastes || []);
+  } catch(err){
+    errorBox.textContent = '❌ ' + err.message;
+    errorBox.classList.add('show');
+  } finally {
+    loader.classList.remove('active');
+    scanBtn.disabled = false;
+    scanBtn.textContent = 'Scan Now';
+  }
+}
+</script>
+</body>
+</html>
