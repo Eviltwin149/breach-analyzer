@@ -7,51 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-
-<script>
-  window.turnstileReady = false;
-  window.turnstileWidgetId = null;
-  window._turnstileResolve = null;
-  window._turnstileReject = null;
-
-  window.onTurnstileLoad = function () {
-    const container = document.getElementById("turnstile-container");
-    if (!container) return;
-
-    window.turnstileWidgetId = turnstile.render("#turnstile-container", {
-      sitekey: "0x4AAAAAAG4wWBzzmBzQ7fwB",
-      execution: "execute",
-      appearance: "interaction-only",
-      callback: function (token) {
-        if (window._turnstileResolve) {
-          const r = window._turnstileResolve;
-          window._turnstileResolve = null;
-          window._turnstileReject = null;
-          r(token);
-        }
-      },
-      "error-callback": function () {
-        if (window._turnstileReject) {
-          const rej = window._turnstileReject;
-          window._turnstileResolve = null;
-          window._turnstileReject = null;
-          rej(new Error("Security verification failed. Please try again."));
-        }
-      },
-      "expired-callback": function () {
-        if (window._turnstileReject) {
-          const rej = window._turnstileReject;
-          window._turnstileResolve = null;
-          window._turnstileReject = null;
-          rej(new Error("Security verification expired. Please try again."));
-        }
-      },
-    });
-
-    window.turnstileReady = true;
-  };
-</script>
-
 <style>
 :root{
   --bg:#05060a;--surface:rgba(255,255,255,.045);--surface-2:rgba(255,255,255,.08);
@@ -204,16 +159,9 @@ h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0;letter-spacing:-.02em}
 
 <footer class="footer">
   <p>© 2026 <strong>PrimeTechs Blog</strong> · <a href="https://www.primetechs.com.ng">primetechs.com.ng</a></p>
+  <p style="margin-top:6px;font-size:.92rem">Built by <span class="grad-text" style="font-family:'Space Grotesk',sans-serif;font-weight:700">Samuel Damy</span></p>
   <p style="margin-top:6px">Unofficial security utility for educational &amp; personal protection purposes.</p>
-  <p style="margin-top:6px;font-size:.72rem;color:var(--muted)">
-    Protected by Cloudflare Turnstile. See
-    <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">Cloudflare’s Turnstile Privacy Addendum</a>.
-  </p>
 </footer>
-
-<div id="turnstile-container" style="display:none"></div>
-
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer></script>
 
 <script>
 const WORKER_URL = 'https://primetechs-breach-proxy.samueldamy1.workers.dev';
@@ -229,6 +177,7 @@ let currentPastes = [];
 let currentEmail = '';
 let currentRisk = null;
 let activeFilter = 'all';
+let isScanning = false;
 
 function escapeHTML(str){
   return String(str || '').replace(/[&<>"']/g, s => ({
@@ -318,7 +267,7 @@ function renderResults(email, breaches, pastes){
         <p>We found no records for <strong>${escapeHTML(email)}</strong> in XposedOrNot’s breach corpus or Hudson Rock’s public infostealer logs. Coverage varies between databases — cross-check on Have I Been Pwned and Cyberwolf for a second opinion.</p>
         <div class="cross-links">
           <a class="cross-btn" href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer">Check on HIBP ↗</a>
-          <a class="cross-btn" href="https://cyberwolf.io/" target="_blank" rel="noopener noreferrer">Check on Cyberwolf ↗</a>
+          <a class="cross-btn" href="https://cyberwolf.io/tools/breach-checker/" target="_blank" rel="noopener noreferrer">Check on Cyberwolf ↗</a>
         </div>
       </div>
     `;
@@ -397,7 +346,7 @@ function renderResults(email, breaches, pastes){
 
     <div class="cross-links" style="justify-content:flex-start;margin-top:14px">
       <a class="cross-btn" href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer">Cross-check on HIBP ↗</a>
-      <a class="cross-btn" href="https://cyberwolf.io/" target="_blank" rel="noopener noreferrer">Cross-check on Cyberwolf ↗</a>
+      <a class="cross-btn" href="https://cyberwolf.io/tools/breach-checker/" target="_blank" rel="noopener noreferrer">Cross-check on Cyberwolf ↗</a>
     </div>
   `;
 
@@ -554,33 +503,9 @@ function download(filename, content, type){
   URL.revokeObjectURL(url);
 }
 
-function getTurnstileToken(){
-  if(!window.turnstileReady || !window.turnstileWidgetId){
-    return Promise.reject(new Error('Security check not ready. Please refresh and try again.'));
-  }
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      window._turnstileResolve = null;
-      window._turnstileReject = null;
-      reject(new Error('Security check timed out. Please try again.'));
-    }, 30000);
-
-    window._turnstileResolve = (token) => { clearTimeout(timer); resolve(token); };
-    window._turnstileReject = (err) => { clearTimeout(timer); reject(err); };
-
-    try {
-      turnstile.reset(window.turnstileWidgetId);
-      turnstile.execute(window.turnstileWidgetId);
-    } catch (e) {
-      clearTimeout(timer);
-      window._turnstileResolve = null;
-      window._turnstileReject = null;
-      reject(new Error('Security check failed to start. Please refresh.'));
-    }
-  });
-}
-
 async function scanEmail(){
+  if(isScanning) return;
+
   const email = emailInput.value.trim();
   errorBox.classList.remove('show');
   resultsEl.classList.remove('show');
@@ -591,13 +516,13 @@ async function scanEmail(){
     return;
   }
 
+  isScanning = true;
   scanBtn.disabled = true;
-  scanBtn.textContent = 'Verifying...';
+  scanBtn.textContent = 'Scanning...';
   loader.classList.add('active');
 
   try {
-    const token = await getTurnstileToken();
-    const res = await fetch(`${WORKER_URL}?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`);
+    const res = await fetch(`${WORKER_URL}?email=${encodeURIComponent(email)}`);
     const data = await res.json();
     if(!res.ok || data.error){
       throw new Error(data.error || 'Scan failed');
@@ -610,6 +535,7 @@ async function scanEmail(){
     loader.classList.remove('active');
     scanBtn.disabled = false;
     scanBtn.textContent = 'Scan Now';
+    isScanning = false;
   }
 }
 </script>
